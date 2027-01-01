@@ -41,6 +41,9 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   const search = path === "schedules" || path === "me/messages" ? request.nextUrl.search : "";
   try {
     const upstream = await fetch(`${apiUrl.replace(/\/$/, "")}/${path}${search}`, { method: request.method, headers, body, cache: "no-store", redirect: "error", signal: request.signal });
+    if ([502, 503, 504].includes(upstream.status)) {
+      return NextResponse.json({ detail: "챗봇 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
+    }
     if (path === "login" && upstream.ok) {
       const data = await upstream.json();
       if (typeof data.token !== "string") return NextResponse.json({ detail: "로그인 응답을 확인할 수 없습니다." }, { status: 502 });
